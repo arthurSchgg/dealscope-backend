@@ -1,0 +1,58 @@
+spring:
+  mail:
+    host: ${DEALSCOPE_SMTP_HOST:localhost}
+    port: ${DEALSCOPE_SMTP_PORT:587}
+    username: ${DEALSCOPE_SMTP_USER:}
+    password: ${DEALSCOPE_SMTP_PASSWORD:}
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+      mail.smtp.starttls.required: true
+      mail.smtp.ssl.checkserveridentity: true
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 10000
+      mail.smtp.writetimeout: 10000
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/dealscope}
+    username: ${SPRING_DATASOURCE_USERNAME:dealscope}
+    password: ${SPRING_DATASOURCE_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+server:
+  servlet:
+    session:
+      timeout: 30m
+      cookie:
+        http-only: true
+        same-site: strict
+        secure: ${DEALSCOPE_SECURE_COOKIE:false}
+  error:
+    include-message: never
+    include-stacktrace: never
+dealscope:
+  api-token: ${DEALSCOPE_API_TOKEN}
+  owner:
+    username: ${DEALSCOPE_OWNER_USERNAME:owner}
+    password-hash: ${DEALSCOPE_OWNER_PASSWORD_HASH:}
+  integration:
+    scheduler-enabled: ${DEALSCOPE_COLLECTION_ENABLED:false}
+    interval-ms: ${DEALSCOPE_COLLECTION_INTERVAL_MS:3600000}
+    feeds:
+      - store: ${DEALSCOPE_FEED_STORE:authorized-feed}
+        url: ${DEALSCOPE_FEED_URL:}
+        token: ${DEALSCOPE_FEED_TOKEN:}
+  email:
+    enabled: ${DEALSCOPE_EMAIL_ENABLED:false}
+    from: ${DEALSCOPE_EMAIL_FROM:}
+    to: ${DEALSCOPE_EMAIL_TO:}
+    interval-ms: ${DEALSCOPE_EMAIL_INTERVAL_MS:300000}
+  live:
+    serpapi-key: ${DEALSCOPE_SERPAPI_KEY:}
+    serpapi-monthly-limit: ${DEALSCOPE_SERPAPI_MONTHLY_LIMIT:200}
+    ml-access-token: ${DEALSCOPE_ML_ACCESS_TOKEN:}
+    ml-monthly-limit: ${DEALSCOPE_ML_MONTHLY_LIMIT:200}
+    refresh-enabled: ${DEALSCOPE_LIVE_REFRESH_ENABLED:false}
