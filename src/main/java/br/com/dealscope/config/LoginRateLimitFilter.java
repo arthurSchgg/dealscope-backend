@@ -19,7 +19,7 @@ final class LoginRateLimitFilter extends OncePerRequestFilter {
     }
     @Override protected void doFilterInternal(HttpServletRequest req,HttpServletResponse res,FilterChain chain)
             throws ServletException,IOException{
-        if("POST".equals(req.getMethod())&&"/login".equals(req.getServletPath())&&!reserve()){
+        if("POST".equals(req.getMethod())&&(req.getContextPath()+"/login").equals(req.getRequestURI())&&!reserve()){
             res.setHeader("Retry-After","300");res.sendError(429);return;
         }
         chain.doFilter(req,res);
