@@ -1,4 +1,17 @@
 spring:
+  mail:
+    host: ${DEALSCOPE_SMTP_HOST:localhost}
+    port: ${DEALSCOPE_SMTP_PORT:587}
+    username: ${DEALSCOPE_SMTP_USER:}
+    password: ${DEALSCOPE_SMTP_PASSWORD:}
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+      mail.smtp.starttls.required: true
+      mail.smtp.ssl.checkserveridentity: true
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 10000
+      mail.smtp.writetimeout: 10000
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/dealscope}
     username: ${SPRING_DATASOURCE_USERNAME:dealscope}
@@ -22,3 +35,8 @@ dealscope:
       - store: ${DEALSCOPE_FEED_STORE:authorized-feed}
         url: ${DEALSCOPE_FEED_URL:}
         token: ${DEALSCOPE_FEED_TOKEN:}
+  email:
+    enabled: ${DEALSCOPE_EMAIL_ENABLED:false}
+    from: ${DEALSCOPE_EMAIL_FROM:}
+    to: ${DEALSCOPE_EMAIL_TO:}
+    interval-ms: ${DEALSCOPE_EMAIL_INTERVAL_MS:300000}

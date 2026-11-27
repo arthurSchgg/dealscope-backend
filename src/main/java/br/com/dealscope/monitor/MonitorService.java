@@ -30,13 +30,13 @@ public class MonitorService {
     private Monitor find(UUID id){return monitors.findById(id).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND));}
     public Monitor update(UUID id,Update r){Monitor m=find(id);m.groupName=r.groupName().strip();m.targetPrice=r.targetPrice();m.active=r.active();return m;}
     public void delete(UUID id){Monitor m=find(id);notifications.deleteByMonitorId(id);monitors.delete(m);}
-    public void onObservation(UUID productId,String store,BigDecimal oldPrice,boolean oldAvailable,BigDecimal price,boolean available){
+    public void onObservation(UUID productId,String productName,String store,BigDecimal oldPrice,boolean oldAvailable,BigDecimal price,boolean available){
         monitors.findByProductId(productId).filter(m->m.active).ifPresent(m->{
             if(oldPrice!=null && oldPrice.compareTo(price)!=0)
-                notifications.save(new Notification(m.id,store+": preço alterado de R$ "+oldPrice+" para R$ "+price));
+                notifications.save(new Notification(m.id,productName+" | "+store+": preço alterado de R$ "+oldPrice+" para R$ "+price));
             if(available && m.targetPrice!=null && price.compareTo(m.targetPrice)<=0 &&
                 (oldPrice==null || !oldAvailable || oldPrice.compareTo(m.targetPrice)>0))
-                notifications.save(new Notification(m.id,store+": preço-alvo atingido (R$ "+price+")"));
+                notifications.save(new Notification(m.id,productName+" | "+store+": preço-alvo atingido (R$ "+price+")"));
         });
     }
     @Transactional(readOnly=true) public List<Notification> alerts(){return notifications.findAllByOrderByCreatedAtDesc(PageRequest.of(0,100));}

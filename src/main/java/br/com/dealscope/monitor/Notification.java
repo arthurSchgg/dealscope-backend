@@ -9,6 +9,7 @@ public class Notification {
     @Column(nullable=false,length=500) public String message;
     @Column(nullable=false) public Instant createdAt=Instant.now();
     public Instant readAt;
+    public Instant emailSentAt;
     protected Notification(){}
     Notification(UUID id,String message){this.monitorId=id;this.message=message;}
 }

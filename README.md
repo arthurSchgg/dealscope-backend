@@ -31,7 +31,7 @@ Exemplo de observação manual: {"product":{"name":"Modelo X","brand":"Marca","m
 
 ## Estado do MVP
 
-Pesquisa sobre catálogo persistido, sem consulta ao vivo a lojas. A identidade é marca + modelo + variante informados pela fonte; não é correspondência fuzzy. Preço em BRL, frete opcional (desconhecido não equivale a grátis). Alertas internos são gerados ao importar observações para produtos selecionados, sem duplicar quando o preço permanece igual. A coleta automática é opcional e depende de feeds HTTPS autorizados. E-mail, favoritos, login por usuário e integração frontend ainda não foram implementados. A busca em memória é destinada ao catálogo pessoal inicial; paginação SQL e conectores autorizados ficam para evolução.
+Pesquisa sobre catálogo persistido, sem consulta ao vivo a lojas. A identidade é marca + modelo + variante informados pela fonte; não é correspondência fuzzy. Preço em BRL, frete opcional (desconhecido não equivale a grátis). Alertas internos são gerados ao importar observações para produtos selecionados, sem duplicar quando o preço permanece igual. A coleta automática é opcional e depende de feeds HTTPS autorizados. Favoritos e entrega SMTP opcional foram adicionados. Login por usuário e integração frontend ainda não foram implementados. A busca em memória é destinada ao catálogo pessoal inicial; paginação SQL e conectores autorizados ficam para evolução.
 
 ## Testes
 `mvn test` com Java 21. Teste de integração H2 não valida a migração PostgreSQL; execute o Compose para validar o schema real.
@@ -52,3 +52,11 @@ Formato do feed (exemplo fictício, não uma oferta real):
 - POST /api/v1/integrations/refresh: atualiza exclusivamente modelos monitorados.
 - DEALSCOPE_COLLECTION_ENABLED=true habilita o scheduler, com intervalo padrão de 1 hora após cada execução. A coleta consulta os feeds, mas só importa ofertas dos produtos selecionados.
 - Limites: 5 MiB e 5000 registros por feed; timeouts, sem redirecionamentos; execução única por processo. Configure somente endpoints de confiança. Uma oferta ausente do feed não é automaticamente marcada como indisponível; o fornecedor deve informar available=false. Não há garantia de cobertura ou atualização sem uma fonte autorizada.
+
+## Favoritos e e-mail
+
+- GET /api/v1/favorites: lista produtos favoritados.
+- PUT /api/v1/favorites/{productId}: salva um favorito sem criar monitoramento.
+- DELETE /api/v1/favorites/{productId}: remove favorito.
+
+A entrega por SMTP é desativada por padrão. Para habilitar, configure DEALSCOPE_EMAIL_ENABLED=true e as variáveis SMTP, remetente e destinatário no .env. O serviço exige SMTP autenticado com STARTTLS, por padrão porta 587. A cada 5 minutos reúne até 50 alertas pendentes, inclusive alertas antigos ainda não enviados. Após a confirmação do envio, grava email_sent_at. Em falha, mantém pendente para nova tentativa; a entrega é pelo menos uma vez, podendo ocorrer duplicação se a aplicação cair entre o envio SMTP e a gravação. Destinado a uma única instância. Nenhum e-mail real é enviado sem configuração explícita.

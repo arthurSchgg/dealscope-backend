@@ -46,7 +46,7 @@ public class CatalogService {
         o.product=p;o.store=store;o.externalId=r.externalId().strip();o.url=checkedUrl(r.url());o.price=r.price();o.shipping=r.shipping();
         o.available=r.available();o.checkedAt=Instant.now();o=offers.save(o);
         if(changed)history.save(new PriceHistory(o));
-        monitors.onObservation(p.id,store,before,previousAvailable,o.price,o.available);
+        monitors.onObservation(p.id,p.name,store,before,previousAvailable,o.price,o.available);
         return view(p,offers.findByProduct_Id(p.id));
     }
     @Transactional(readOnly=true)
