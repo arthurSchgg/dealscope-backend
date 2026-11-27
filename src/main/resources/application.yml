@@ -23,11 +23,21 @@ spring:
   flyway:
     enabled: true
 server:
+  servlet:
+    session:
+      timeout: 30m
+      cookie:
+        http-only: true
+        same-site: strict
+        secure: ${DEALSCOPE_SECURE_COOKIE:false}
   error:
     include-message: never
     include-stacktrace: never
 dealscope:
   api-token: ${DEALSCOPE_API_TOKEN}
+  owner:
+    username: ${DEALSCOPE_OWNER_USERNAME:owner}
+    password-hash: ${DEALSCOPE_OWNER_PASSWORD_HASH:}
   integration:
     scheduler-enabled: ${DEALSCOPE_COLLECTION_ENABLED:false}
     interval-ms: ${DEALSCOPE_COLLECTION_INTERVAL_MS:3600000}
