@@ -9,7 +9,7 @@ Copie .env.example para .env e preencha POSTGRES_PASSWORD e DEALSCOPE_API_TOKEN 
 docker compose up --build
 ```
 
-API disponível em http://localhost:8080. Todas as rotas exigem o cabeçalho Authorization: Bearer <token>. Não publique a API sem HTTPS e não coloque o token em código frontend público. O Compose limita a exposição a localhost.
+API disponível em http://localhost:8080. A API aceita Authorization: Bearer <token> ou sessão autenticada do navegador com CSRF nas mutações. O login privado usa um hash BCrypt configurado no ambiente. Não publique a API sem HTTPS e não coloque o token em código frontend público. O Compose limita a exposição a localhost.
 
 ## API v1
 
@@ -31,7 +31,7 @@ Exemplo de observação manual: {"product":{"name":"Modelo X","brand":"Marca","m
 
 ## Estado do MVP
 
-Pesquisa local sobre catálogo persistido e fluxo separado de descoberta externa, quando configurado. A identidade é marca + modelo + variante informados pela fonte; não é correspondência fuzzy. Preço em BRL, frete opcional (desconhecido não equivale a grátis). Alertas internos são gerados ao importar observações para produtos selecionados, sem duplicar quando o preço permanece igual. A coleta automática é opcional e depende de feeds HTTPS autorizados. Favoritos e entrega SMTP opcional foram adicionados. Login por usuário e integração frontend ainda não foram implementados. A busca em memória é destinada ao catálogo pessoal inicial; paginação SQL e conectores autorizados ficam para evolução.
+Pesquisa local sobre catálogo persistido e fluxo separado de descoberta externa, quando configurado. A identidade é marca + modelo + variante informados pela fonte; não é correspondência fuzzy. Preço em BRL, frete opcional (desconhecido não equivale a grátis). Alertas internos são gerados ao importar observações para produtos selecionados, sem duplicar quando o preço permanece igual. A coleta automática é opcional e depende de feeds HTTPS autorizados. Favoritos e entrega SMTP opcional foram adicionados. Login privado de usuário único, dashboard e frontend de mesma origem foram adicionados. A seleção de ofertas por preço ocorre no banco, com carregamento em lote de produtos e especificações; os filtros textuais ainda são executados em memória. Paginação SQL completa fica para evolução.
 
 ## Testes
 `mvn test` com Java 21. Teste de integração H2 não valida a migração PostgreSQL; execute o Compose para validar o schema real.
@@ -74,3 +74,13 @@ Configure somente credenciais autorizadas de conta elegível. SerpApi: https://s
 - Cache local de busca por 30 minutos e prévia de 15 minutos; quota persistida em PostgreSQL (200 tentativas mensais por fonte por padrão, UTC). O limite local é conservador e não substitui limites/cobrança da conta externa. Nenhuma consulta sem credencial. Nenhuma fonte é ativada automaticamente.
 - Preços de BRL e dados indexados, não garantia de estoque, preço final ou frete. Na API de catálogo, available significa anúncio observado para fontes externas; stockStatus=UNKNOWN quando não confirmado. A URL das lojas não é acessada pelo backend. Não há scraping direto.
 - Não há conectores individuais para Pichau, KaBuM, Amazon ou Terabyte; podem aparecer via Google Shopping. Especificações e identificação de variantes exigem conferência. Busca externa não tem cobertura universal. Testes e credenciais reais ainda precisam de homologação.
+
+## Workspace web e dashboard
+
+O frontend está em src/main/resources/static e usa a API real. Não guarda o token Bearer em JavaScript ou localStorage. Sessão com cookie HttpOnly, SameSite Strict, expiração de 30 minutos de inatividade e proteção CSRF. Login privado em /login, sem cadastro aberto. O hash BCrypt deve ser configurado localmente; o acesso via Bearer continua separado e stateless.
+
+- GET /api/v1/dashboard: métricas persistidas, últimos monitoramentos ativos e alertas.
+- GET /api/v1/session: identidade e token CSRF para o navegador.
+- A interface inclui pesquisa local/externa, confirmação manual de ofertas, monitoramentos agrupados, favoritos, histórico em tabela, notificações e status das integrações.
+
+Veja [instalação e homologação local](docs/LOCAL_SETUP.md). A interface foi implementada sem dependências JS externas, com paleta monocromática aprovada e fontes de fallback; não é uma reprodução integral do protótipo. Ainda não foi testada em navegador com backend executando. Não há deploy remoto.

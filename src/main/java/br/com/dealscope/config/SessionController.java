@@ -11,7 +11,7 @@ public class SessionController {
     public record Session(String username,String csrfToken,String csrfHeader){}
     @GetMapping("/api/v1/session") @ResponseBody
     public Session session(Authentication authentication,CsrfToken csrf){
-        return new Session(authentication.getName(),csrf.getToken(),csrf.getHeaderName());
+        return new Session(authentication.getName(),csrf==null?null:csrf.getToken(),csrf==null?null:csrf.getHeaderName());
     }
     @GetMapping(value="/login",produces=MediaType.TEXT_HTML_VALUE) @ResponseBody
     public String login(CsrfToken csrf,@RequestParam(required=false) String error,@RequestParam(required=false) String logout){

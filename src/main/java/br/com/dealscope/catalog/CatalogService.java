@@ -54,7 +54,7 @@ public class CatalogService {
             BigDecimal min,BigDecimal max,Map<String,String> specs,int limit){
         if(min!=null && max!=null && min.compareTo(max)>0)throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Invalid price range");
         String query=norm(q);
-        var byProduct=offers.eligible(min,max).stream()
+        var byProduct=offers.eligible(min==null?BigDecimal.ZERO:min,max==null?new BigDecimal("9999999999.99"):max).stream()
             .filter(o->stores.isEmpty()||stores.stream().anyMatch(s->o.store.equals(norm(s))))
             .collect(java.util.stream.Collectors.groupingBy(o->o.product.getId()));
         if(byProduct.isEmpty())return List.of();
