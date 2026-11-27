@@ -14,5 +14,6 @@ public class Product {
     @ElementCollection @CollectionTable(name="product_specs",joinColumns=@JoinColumn(name="product_id"))
     @MapKeyColumn(name="spec_key",length=80) @Column(name="spec_value",length=200,nullable=false)
     public Map<String,String> specifications = new HashMap<>();
+    public UUID getId() { return id; }
     protected Product() {}
 }

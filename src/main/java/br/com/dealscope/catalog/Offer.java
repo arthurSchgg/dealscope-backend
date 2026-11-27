@@ -14,5 +14,6 @@ public class Offer {
     @Column(precision=12,scale=2) public BigDecimal shipping;
     public boolean available;
     @Column(nullable=false) public Instant checkedAt;
+    public UUID getId() { return id; }
     protected Offer() {}
 }
