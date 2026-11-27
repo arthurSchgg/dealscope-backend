@@ -31,7 +31,24 @@ Exemplo de observação manual: {"product":{"name":"Modelo X","brand":"Marca","m
 
 ## Estado do MVP
 
-Pesquisa sobre catálogo persistido, sem consulta ao vivo a lojas. A identidade é marca + modelo + variante informados pela fonte; não é correspondência fuzzy. Preço em BRL, frete opcional (desconhecido não equivale a grátis). Alertas internos são gerados ao importar observações para produtos selecionados, sem duplicar quando o preço permanece igual. Não há coleta automática, scheduler ativo, e-mail, favoritos, login por usuário ou integração frontend. A busca em memória é destinada ao catálogo pessoal inicial; paginação SQL e conectores autorizados ficam para evolução.
+Pesquisa sobre catálogo persistido, sem consulta ao vivo a lojas. A identidade é marca + modelo + variante informados pela fonte; não é correspondência fuzzy. Preço em BRL, frete opcional (desconhecido não equivale a grátis). Alertas internos são gerados ao importar observações para produtos selecionados, sem duplicar quando o preço permanece igual. A coleta automática é opcional e depende de feeds HTTPS autorizados. E-mail, favoritos, login por usuário e integração frontend ainda não foram implementados. A busca em memória é destinada ao catálogo pessoal inicial; paginação SQL e conectores autorizados ficam para evolução.
 
 ## Testes
 `mvn test` com Java 21. Teste de integração H2 não valida a migração PostgreSQL; execute o Compose para validar o schema real.
+
+## Coleta autorizada de ofertas
+
+O adaptador inicial consome um feed HTTPS JSON normalizado em BRL, fornecido por uma integração autorizada. Não é um conector nativo de Pichau, KaBuM, Amazon ou Mercado Livre. Configure no .env a URL, o identificador de loja e o token do feed, se necessário; nunca adicione credenciais ao repositório. Sem URL, nenhuma fonte é consultada. Para múltiplos feeds, sobrescreva a lista dealscope.integration.feeds por configuração Spring externa.
+
+Formato do feed (exemplo fictício, não uma oferta real):
+```json
+[
+  {"product":{"name":"Modelo X","brand":"Marca","model":"X","category":"mouse","variant":"preto","specifications":{"wireless":"true"}},"externalId":"sku-1","url":"https://example.com/product","price":99.90,"shipping":null,"available":true}
+]
+```
+
+- GET /api/v1/integrations/status: fontes configuradas e resultado da última execução (em memória).
+- POST /api/v1/integrations/refresh?monitoredOnly=false: importação explícita para descoberta de produtos.
+- POST /api/v1/integrations/refresh: atualiza exclusivamente modelos monitorados.
+- DEALSCOPE_COLLECTION_ENABLED=true habilita o scheduler, com intervalo padrão de 1 hora após cada execução. A coleta consulta os feeds, mas só importa ofertas dos produtos selecionados.
+- Limites: 5 MiB e 5000 registros por feed; timeouts, sem redirecionamentos; execução única por processo. Configure somente endpoints de confiança. Uma oferta ausente do feed não é automaticamente marcada como indisponível; o fornecedor deve informar available=false. Não há garantia de cobertura ou atualização sem uma fonte autorizada.

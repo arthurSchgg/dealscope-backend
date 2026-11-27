@@ -15,3 +15,10 @@ server:
     include-stacktrace: never
 dealscope:
   api-token: ${DEALSCOPE_API_TOKEN}
+  integration:
+    scheduler-enabled: ${DEALSCOPE_COLLECTION_ENABLED:false}
+    interval-ms: ${DEALSCOPE_COLLECTION_INTERVAL_MS:3600000}
+    feeds:
+      - store: ${DEALSCOPE_FEED_STORE:authorized-feed}
+        url: ${DEALSCOPE_FEED_URL:}
+        token: ${DEALSCOPE_FEED_TOKEN:}

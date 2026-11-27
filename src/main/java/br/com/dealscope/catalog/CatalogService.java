@@ -25,9 +25,12 @@ public class CatalogService {
         try {URI u=URI.create(s);if(!"https".equalsIgnoreCase(u.getScheme())||u.getHost()==null||u.getUserInfo()!=null)throw new IllegalArgumentException();return s;}
         catch(IllegalArgumentException e){throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Use a valid HTTPS URL");}
     }
+    public static String identityKey(ProductInput in){
+        return norm(in.brand())+"|"+norm(in.model())+"|"+norm(in.variant());
+    }
     public ProductView ingest(Observation r){
         ProductInput in=r.product();
-        String key=norm(in.brand())+"|"+norm(in.model())+"|"+norm(in.variant());
+        String key=identityKey(in);
         if(key.length()>400)throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Identity too long");
         Product p=products.findByIdentityKey(key).orElseGet(Product::new);
         p.name=in.name().strip();p.brand=in.brand().strip();p.model=in.model().strip();p.category=in.category().strip();
@@ -39,7 +42,7 @@ public class CatalogService {
         Offer o=offers.findByStoreAndExternalId(store,r.externalId().strip()).orElseGet(Offer::new);
         if(o.product!=null && !o.product.getId().equals(p.id))throw new ResponseStatusException(HttpStatus.CONFLICT,"Offer already belongs to another product");
         BigDecimal before=o.price; boolean previousAvailable=o.available;
-        boolean changed=before==null||before.compareTo(r.price())!=0||!Objects.equals(o.shipping,r.shipping())||o.available!=r.available();
+        boolean changed=before==null||before.compareTo(r.price())!=0||!samePrice(o.shipping,r.shipping())||o.available!=r.available();
         o.product=p;o.store=store;o.externalId=r.externalId().strip();o.url=checkedUrl(r.url());o.price=r.price();o.shipping=r.shipping();
         o.available=r.available();o.checkedAt=Instant.now();o=offers.save(o);
         if(changed)history.save(new PriceHistory(o));
@@ -71,6 +74,7 @@ public class CatalogService {
         return history.findByOffer_Product_IdOrderByObservedAtDesc(id,PageRequest.of(0,500)).stream()
             .map(h->new HistoryView(h.offer.getId(),h.price,h.shipping,h.available,h.observedAt)).toList();
     }
+    private static boolean samePrice(BigDecimal a, BigDecimal b){return a==null?b==null:b!=null&&a.compareTo(b)==0;}
     private ProductView view(Product p,List<Offer> list){
         var sorted=list.stream().sorted(Comparator.comparing((Offer o)->!o.available).thenComparing(o->o.price))
             .map(o->new OfferView(o.id,o.store,o.url,o.price,o.shipping,o.shipping==null?null:o.price.add(o.shipping),o.available,o.checkedAt)).toList();
