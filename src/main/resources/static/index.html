@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DealScope — Workspace</title><link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/app.css"><script src="/assets/app.js" defer></script>
+</head>
+<body>
+<aside class="sidebar">
+<a class="brand" href="#dashboard"><img src="/assets/logo.svg" alt="">DealScope</a>
+<div class="side-label">WORKSPACE</div>
+<nav aria-label="Navegação principal">
+<button data-page="dashboard">Visão geral</button><button data-page="search">Pesquisar</button>
+<button data-page="monitors">Monitoramentos</button><button data-page="favorites">Favoritos</button>
+<button data-page="notifications">Notificações</button><button data-page="settings">Configurações</button>
+</nav>
+<div class="account"><span id="owner">Workspace privado</span><button id="logout" class="quiet">Sair</button></div>
+</aside>
+<main><header class="topbar"><button id="nav-toggle" class="quiet" aria-label="Alternar navegação">☰</button><span>Workspace / <span id="crumb">Visão geral</span></span><span class="private">Privado</span></header>
+<section id="message" role="status" aria-live="polite" hidden></section>
+<section id="content" aria-live="polite" aria-busy="true"></section></main>
+<dialog id="modal"><div id="modal-content"></div></dialog>
+</body></html>
