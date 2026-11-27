@@ -54,19 +54,30 @@ public class CatalogService {
             BigDecimal min,BigDecimal max,Map<String,String> specs,int limit){
         if(min!=null && max!=null && min.compareTo(max)>0)throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Invalid price range");
         String query=norm(q);
-        return products.findAll().stream().filter(p->{
-            String text=norm(p.name+" "+p.brand+" "+p.model+" "+p.category+" "+p.variant+" "+p.specifications.values());
-            boolean match=query.isEmpty() || (exact?(norm(p.name).equals(query)||norm(p.brand+" "+p.model).equals(query)||norm(p.model).equals(query)):
-                Arrays.stream(query.split(" ")).allMatch(text::contains));
-            return match && (category==null||norm(p.category).equals(norm(category)))
-                && (brands.isEmpty()||brands.stream().anyMatch(b->norm(p.brand).equals(norm(b))))
-                && specs.entrySet().stream().allMatch(s->norm(p.specifications.get(norm(s.getKey()))).equals(norm(s.getValue())));
-        }).map(p->{
-            List<Offer> matched=offers.findByProduct_Id(p.id).stream().filter(o->o.available
-                && (stores.isEmpty()||stores.stream().anyMatch(s->o.store.equals(norm(s))))
-                && (min==null||o.price.compareTo(min)>=0)&&(max==null||o.price.compareTo(max)<=0)).toList();
-            return view(p,matched);
-        }).filter(v->!v.offers().isEmpty()).sorted(Comparator.comparing(ProductView::lowestPrice)).limit(limit).toList();
+        var byProduct=offers.eligible(min,max).stream()
+            .filter(o->stores.isEmpty()||stores.stream().anyMatch(s->o.store.equals(norm(s))))
+            .collect(java.util.stream.Collectors.groupingBy(o->o.product.getId()));
+        if(byProduct.isEmpty())return List.of();
+        List<ProductView> results=new ArrayList<>();
+        List<UUID> ids=new ArrayList<>(byProduct.keySet());
+        for(int i=0;i<ids.size();i+=500){
+            for(Product p:products.withSpecs(ids.subList(i,Math.min(ids.size(),i+500)))){
+                String text=norm(p.name+" "+p.brand+" "+p.model+" "+p.category+" "+p.variant+" "+p.specifications.values());
+                boolean match=query.isEmpty() || (exact?(norm(p.name).equals(query)||norm(p.brand+" "+p.model).equals(query)||norm(p.model).equals(query)):
+                    Arrays.stream(query.split(" ")).allMatch(text::contains));
+                if(match && (category==null||norm(p.category).equals(norm(category)))
+                    && (brands.isEmpty()||brands.stream().anyMatch(b->norm(p.brand).equals(norm(b))))
+                    && specs.entrySet().stream().allMatch(s->norm(p.specifications.get(norm(s.getKey()))).equals(norm(s.getValue()))))
+                    results.add(view(p,byProduct.get(p.id)));
+            }
+        }
+        return results.stream().sorted(Comparator.comparing(ProductView::lowestPrice).thenComparing(ProductView::id)).limit(limit).toList();
+    }
+    @Transactional(readOnly=true)
+    public List<ProductView> getMany(Collection<UUID> ids){
+        if(ids.isEmpty())return List.of();
+        var grouped=offers.forProducts(ids).stream().collect(java.util.stream.Collectors.groupingBy(o->o.product.getId()));
+        return products.withSpecs(ids).stream().map(p->view(p,grouped.getOrDefault(p.id,List.of()))).toList();
     }
     @Transactional(readOnly=true) public ProductView get(UUID id){Product p=products.findById(id).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND));return view(p,offers.findByProduct_Id(id));}
     @Transactional(readOnly=true) public List<HistoryView> history(UUID id){
