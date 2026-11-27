@@ -74,6 +74,7 @@ public class SecurityConfig {
         return http
             .csrf(c->c.csrfTokenRepository(new HttpSessionCsrfTokenRepository()))
             .authorizeHttpRequests(a->a.requestMatchers("/login","/assets/login.css","/error").permitAll().anyRequest().hasRole("OWNER"))
+            .addFilterBefore(new LoginRateLimitFilter(),UsernamePasswordAuthenticationFilter.class)
             .formLogin(f->f.loginPage("/login").defaultSuccessUrl("/",true).permitAll())
             .logout(l->l.logoutSuccessUrl("/login?logout").invalidateHttpSession(true).deleteCookies("JSESSIONID"))
             .exceptionHandling(e->e.defaultAuthenticationEntryPointFor(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED),new AntPathRequestMatcher("/api/**")))

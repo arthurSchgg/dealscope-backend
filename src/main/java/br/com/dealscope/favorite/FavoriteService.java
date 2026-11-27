@@ -15,7 +15,9 @@ public class FavoriteService {
     private final CatalogService catalog;
     public FavoriteService(FavoriteRepository favorites,ProductRepository products,CatalogService catalog){this.favorites=favorites;this.products=products;this.catalog=catalog;}
     @Transactional(readOnly=true)
-    public List<ProductView> list(){return favorites.findAllByOrderByCreatedAtDesc().stream().map(f->catalog.get(f.productId)).toList();}
+    public List<ProductView> list(){var rows=favorites.findAllByOrderByCreatedAtDesc();
+        var byId=catalog.getMany(rows.stream().map(f->f.productId).toList()).stream().collect(java.util.stream.Collectors.toMap(ProductView::id,java.util.function.Function.identity()));
+        return rows.stream().map(f->byId.get(f.productId)).filter(java.util.Objects::nonNull).toList();}
     public ProductView add(UUID id){
         if(!products.existsById(id))throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Product not found");
         if(!favorites.existsById(id))favorites.save(new Favorite(id));

@@ -11,7 +11,10 @@ import static br.com.dealscope.integration.live.LiveModels.*;
 @RequestMapping("/api/v1/live")
 public class LiveSearchController {
     private final LiveSearchService service;
-    public LiveSearchController(LiveSearchService service){this.service=service;}
+    private final LiveRefreshService refresh;
+    public LiveSearchController(LiveSearchService service,LiveRefreshService refresh){this.service=service;this.refresh=refresh;}
+    @GetMapping("/refresh/status") public LiveRefreshService.Status refreshStatus(){return refresh.status();}
+    @PostMapping("/refresh") public LiveRefreshService.Result refresh(){return refresh.refresh();}
     public record Search(@NotBlank @Size(max=200) String query,boolean exact,
         @Size(max=20) List<@NotBlank @Size(max=100) String> brands,@Size(max=20) List<@NotBlank @Size(max=100) String> stores,
         @DecimalMin("0") BigDecimal minPrice,@DecimalMin("0") BigDecimal maxPrice,@Size(max=2) List<@NotNull Source> sources){}

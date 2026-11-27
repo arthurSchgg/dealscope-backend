@@ -81,6 +81,12 @@ O frontend está em src/main/resources/static e usa a API real. Não guarda o to
 
 - GET /api/v1/dashboard: métricas persistidas, últimos monitoramentos ativos e alertas.
 - GET /api/v1/session: identidade e token CSRF para o navegador.
-- A interface inclui pesquisa local/externa, confirmação manual de ofertas, monitoramentos agrupados, favoritos, histórico em tabela, notificações e status das integrações.
+- A interface inclui pesquisa local/externa, confirmação manual de ofertas, monitoramentos agrupados, favoritos, histórico em gráfico por oferta e tabela, notificações e status das integrações.
 
 Veja [instalação e homologação local](docs/LOCAL_SETUP.md). A interface foi implementada sem dependências JS externas, com paleta monocromática aprovada e fontes de fallback; não é uma reprodução integral do protótipo. Ainda não foi testada em navegador com backend executando. Não há deploy remoto.
+
+### Finalização local
+- GET /api/v1/monitors/details: monitoramentos com seus produtos, em lote.
+- GET /api/v1/live/refresh/status e POST /api/v1/live/refresh: estado e atualização manual de vínculos ativos elegíveis, usando a mesma janela de 24h, limite de três grupos e trava do scheduler.
+- Gráfico por oferta com períodos de 7, 30 e 90 dias ou todos os registros disponíveis, sem dados inventados.
+- Login limitado a dez tentativas em cinco minutos por instância (contador em memória para uso pessoal); não substitui proteção de borda para deploy público.

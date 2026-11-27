@@ -55,6 +55,7 @@ public class GoogleShoppingProvider implements LiveProvider {
             var shipping=money(item,"shipping_extracted");
             String shippingText=text(item,"shipping");
             if(shipping!=null&&shipping.signum()!=0&&(shippingText==null||!shippingText.contains("R$")))shipping=null;
+            if(shipping==null&&shippingText!=null&&shippingText.matches("(?iu)^(grátis|frete grátis|gratuito|free)$"))shipping=java.math.BigDecimal.ZERO;
             quotes.putIfAbsent(offerKey,new Quote(offerKey,store,text(item,"title"),price,shipping,link,"UNKNOWN"));
         }
         String image=null;

@@ -41,9 +41,39 @@ function productActions(p){return [button('Histórico',()=>history(p)),button('F
 async function history(p){
  const m=modalOpen('Histórico — '+p.name);const rows=await api('/api/v1/products/'+p.id+'/history');
  if(!rows.length){m.append(empty('Ainda não há observações registradas.'));return;}
+ m.append(historyChart(p,rows));
  const table=el('table');const head=el('tr');['Data','Loja','Preço','Frete','Disponibilidade'].forEach(x=>head.append(el('th','',x)));table.append(add(el('thead'),head));const body=el('tbody');
  for(const r of rows){const store=p.offers.find(o=>o.id===r.offerId)?.store||'Oferta';const tr=el('tr');[date(r.observedAt),store,money(r.price),money(r.shipping),r.available?'Anúncio observado':'Indisponível'].forEach(x=>tr.append(el('td','',x)));body.append(tr);}
  table.append(body);m.append(add(el('div','table-wrap'),table));
+}
+function historyChart(product,rows){
+ const wrapper=el('section','history-chart'), ids=[...new Set(rows.map(r=>r.offerId))];
+ const offer=select(ids.map(id=>[id,product.offers.find(o=>o.id===id)?.store||'Oferta '+id.slice(0,8)]),ids[0]);
+ const range=select([['7','7 dias'],['30','30 dias'],['90','90 dias'],['0','Todos os registros']], '30');
+ const plot=el('div','plot');wrapper.append(add(el('div','filters'),field('Oferta',offer),field('Período',range)),plot);
+ function draw(){
+  const days=Number(range.value),cutoff=days?Date.now()-days*86400000:0;
+  const points=rows.filter(r=>r.offerId===offer.value&&Date.parse(r.observedAt)>=cutoff).sort((a,b)=>Date.parse(a.observedAt)-Date.parse(b.observedAt));
+  const valid=points.filter(r=>r.available&&Number.isFinite(Number(r.price)));
+  plot.replaceChildren();
+  if(!valid.length){plot.append(empty('Sem observações de preço disponíveis nesse período.'));return;}
+  const prices=valid.map(r=>Number(r.price)),lo=Math.min(...prices),hi=Math.max(...prices),start=Date.parse(points[0].observedAt),end=Date.parse(points.at(-1).observedAt);
+  plot.append(add(el('div','grid'),metric('Último valor observado',money(valid.at(-1).price)),metric('Menor observado',money(lo)),metric('Maior observado',money(hi))));
+  const ns='http://www.w3.org/2000/svg';
+  function svgNode(tag,attrs){const n=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,String(v)));return n;}
+  const svg=svgNode('svg',{viewBox:'0 0 600 210',role:'img','aria-label':'Histórico de preços da oferta selecionada'});
+  const x=r=>start===end?300:20+560*(Date.parse(r.observedAt)-start)/(end-start);
+  const y=r=>hi===lo?100:20+160*(hi-Number(r.price))/(hi-lo);
+  for(let i=0;i<5;i++)svg.append(svgNode('line',{x1:20,x2:580,y1:20+i*40,y2:20+i*40,stroke:'#2c2c30','stroke-dasharray':'4 4'}));
+  let previous=null;
+  for(const r of points){
+   if(!r.available||!Number.isFinite(Number(r.price))){previous=null;continue;}
+   if(previous)svg.append(svgNode('line',{x1:x(previous),y1:y(previous),x2:x(r),y2:y(r),stroke:'#fafafa','stroke-width':2}));
+   const dot=svgNode('circle',{cx:x(r),cy:y(r),r:3.5,fill:'#fafafa'}),title=svgNode('title',{});title.textContent=date(r.observedAt)+' — '+money(r.price);dot.append(title);svg.append(dot);previous=r;
+  }
+  plot.append(svg,add(el('div','toolbar'),el('small','',date(points[0].observedAt)),el('small','right',date(points.at(-1).observedAt))),el('small','','Somente observações registradas (até 500 alterações no histórico); intervalos sem coleta não confirmam preços.'));
+ }
+ offer.addEventListener('change',draw);range.addEventListener('change',draw);draw();return wrapper;
 }
 async function editMonitor(p,current){
  const m=modalOpen(current?'Editar monitoramento':'Novo monitoramento');
@@ -122,12 +152,12 @@ async function preview(candidate){
 }
 async function monitorsPage(root){
  root.append(heading('Monitoramentos','Gerencie grupos, preços-alvo e produtos selecionados.'));
- const rows=await api('/api/v1/monitors');if(!rows.length){root.append(empty('Nenhum produto monitorado.'));return;}
+ const entries=await api('/api/v1/monitors/details');const rows=entries.map(e=>e.monitor),byProduct=new Map(entries.map(e=>[e.product.id,e.product]));if(!rows.length){root.append(empty('Nenhum produto monitorado.'));return;}
  const groups=new Map();for(const row of rows){if(!groups.has(row.groupName))groups.set(row.groupName,[]);groups.get(row.groupName).push(row);}
  for(const [name,items] of groups){
   root.append(el('h2','group-title',name));
   for(const r of items){
-   try{const p=await api('/api/v1/products/'+r.productId);const card=productCard(p,[button('Histórico',()=>history(p)),button('Editar',()=>editMonitor(p,r)),button(r.active?'Pausar':'Retomar',async()=>{await api('/api/v1/monitors/'+r.id,'PUT',{groupName:r.groupName,targetPrice:r.targetPrice,active:!r.active});render();}),button('Excluir',async()=>{if(confirm('Excluir este monitoramento?')){await api('/api/v1/monitors/'+r.id,'DELETE');render();}},'danger')]);card.prepend(el('small',r.active?'good':'warn',(r.active?'Ativo':'Pausado')+' · Preço-alvo: '+money(r.targetPrice)));root.append(card);}catch(e){root.append(el('p','warn',e.message));}
+   try{const p=byProduct.get(r.productId);const card=productCard(p,[button('Histórico',()=>history(p)),button('Editar',()=>editMonitor(p,r)),button(r.active?'Pausar':'Retomar',async()=>{await api('/api/v1/monitors/'+r.id,'PUT',{groupName:r.groupName,targetPrice:r.targetPrice,active:!r.active});render();}),button('Excluir',async()=>{if(confirm('Excluir este monitoramento?')){await api('/api/v1/monitors/'+r.id,'DELETE');render();}},'danger')]);card.prepend(el('small',r.active?'good':'warn',(r.active?'Ativo':'Pausado')+' · Preço-alvo: '+money(r.targetPrice)));root.append(card);}catch(e){root.append(el('p','warn',e.message));}
   }
  }
 }
@@ -144,6 +174,7 @@ async function notificationsPage(root){
 async function settingsPage(root){
  root.append(heading('Configurações','Status das fontes e limites de consultas. Credenciais são configuradas no servidor.'));
  const sources=await api('/api/v1/live/sources');for(const s of sources)root.append(panel(el('h3','',s.source.replaceAll('_',' ')),el('p',s.configured?'good':'warn',s.configured?'Configurada':'Não configurada'),el('small','','Chamadas neste mês: '+s.used+' / '+s.monthlyLimit)));
+ const refresh=await api('/api/v1/live/refresh/status');root.append(panel(el('h3','','Atualização de ofertas externas'),el('small','',refresh.lastRun?refresh.lastRun.status+' · '+date(refresh.lastRun.finishedAt):'Nenhuma execução registrada'),el('p','','Atualiza vínculos ativos elegíveis (24 horas entre tentativas, até três grupos por execução).'),button('Verificar atualizações',async()=>{const r=await api('/api/v1/live/refresh','POST');notice(r.status+' · '+r.updated+' ofertas atualizadas');render();})));
  const status=await api('/api/v1/integrations/status');root.append(panel(el('h3','','Feeds autorizados'),el('p','',status.configuredStores.join(', ')||'Nenhuma fonte configurada'),el('small','',status.lastRun?status.lastRun.status+' · '+date(status.lastRun.finishedAt):'Nenhuma execução registrada'),button('Atualizar monitorados',async()=>{const r=await api('/api/v1/integrations/refresh','POST');notice('Resultado: '+r.status);render();})));
 }
 const pages={dashboard,search:searchPage,monitors:monitorsPage,favorites:favoritesPage,notifications:notificationsPage,settings:settingsPage};
