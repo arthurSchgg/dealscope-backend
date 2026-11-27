@@ -1,0 +1,37 @@
+services:
+  - type: web
+    name: dealscope-backend
+    runtime: docker
+    branch: main
+    plan: free
+    region: ohio
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    autoDeploy: true
+    envVars:
+      - key: SPRING_DATASOURCE_URL
+        sync: false
+      - key: SPRING_DATASOURCE_USERNAME
+        sync: false
+      - key: SPRING_DATASOURCE_PASSWORD
+        sync: false
+      - key: DEALSCOPE_API_TOKEN
+        generateValue: true
+      - key: DEALSCOPE_OWNER_INITIAL_PASSWORD
+        generateValue: true
+      - key: DEALSCOPE_OWNER_USERNAME
+        value: owner
+      - key: DEALSCOPE_SECURE_COOKIE
+        value: "true"
+      - key: SERVER_PORT
+        value: "10000"
+      - key: SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE
+        value: "3"
+      - key: SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE
+        value: "0"
+      - key: JAVA_TOOL_OPTIONS
+        value: "-XX:MaxRAMPercentage=55.0 -XX:+UseSerialGC"
+      - key: DEALSCOPE_LIVE_REFRESH_ENABLED
+        value: "false"
+      - key: DEALSCOPE_EMAIL_ENABLED
+        value: "false"
