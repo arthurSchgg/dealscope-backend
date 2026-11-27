@@ -34,7 +34,14 @@ import org.springframework.web.filter.OncePerRequestFilter;
 public class SecurityConfig {
     @Bean PasswordEncoder passwordEncoder(){return new BCryptPasswordEncoder();}
     @Bean UserDetailsService owner(@Value("${dealscope.owner.username:owner}") String username,
-                                   @Value("${dealscope.owner.password-hash:}") String hash){
+                                   @Value("${dealscope.owner.password-hash:}") String hash,
+                                   @Value("${DEALSCOPE_OWNER_INITIAL_PASSWORD:}") String initialPassword,
+                                   PasswordEncoder encoder){
+        if(hash.isBlank()&&!initialPassword.isBlank()){
+            if(initialPassword.length()<16 || initialPassword.getBytes(StandardCharsets.UTF_8).length>72)
+                throw new IllegalStateException("Initial owner password must contain 16-72 UTF-8 bytes");
+            hash=encoder.encode(initialPassword);
+        }
         var users=new InMemoryUserDetailsManager();
         if(!hash.isBlank()){
             if(!hash.matches("\\$2[aby]\\$\\d{2}\\$[./A-Za-z0-9]{53}"))
