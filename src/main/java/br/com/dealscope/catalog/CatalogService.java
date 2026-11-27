@@ -32,7 +32,8 @@ public class CatalogService {
         Product p=products.findByIdentityKey(key).orElseGet(Product::new);
         p.name=in.name().strip();p.brand=in.brand().strip();p.model=in.model().strip();p.category=in.category().strip();
         p.variant=in.variant().strip();p.identityKey=key;p.imageUrl=checkedUrl(in.imageUrl());
-        p.specifications.clear();in.specifications().forEach((k,v)->p.specifications.put(norm(k),v.strip()));
+        p.specifications.clear();
+        for (var entry : in.specifications().entrySet()) p.specifications.put(norm(entry.getKey()),entry.getValue().strip());
         p=products.save(p);
         String store=norm(r.store());
         Offer o=offers.findByStoreAndExternalId(store,r.externalId().strip()).orElseGet(Offer::new);
