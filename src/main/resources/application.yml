@@ -40,3 +40,9 @@ dealscope:
     from: ${DEALSCOPE_EMAIL_FROM:}
     to: ${DEALSCOPE_EMAIL_TO:}
     interval-ms: ${DEALSCOPE_EMAIL_INTERVAL_MS:300000}
+  live:
+    serpapi-key: ${DEALSCOPE_SERPAPI_KEY:}
+    serpapi-monthly-limit: ${DEALSCOPE_SERPAPI_MONTHLY_LIMIT:200}
+    ml-access-token: ${DEALSCOPE_ML_ACCESS_TOKEN:}
+    ml-monthly-limit: ${DEALSCOPE_ML_MONTHLY_LIMIT:200}
+    refresh-enabled: ${DEALSCOPE_LIVE_REFRESH_ENABLED:false}

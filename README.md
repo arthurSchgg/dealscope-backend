@@ -31,7 +31,7 @@ Exemplo de observação manual: {"product":{"name":"Modelo X","brand":"Marca","m
 
 ## Estado do MVP
 
-Pesquisa sobre catálogo persistido, sem consulta ao vivo a lojas. A identidade é marca + modelo + variante informados pela fonte; não é correspondência fuzzy. Preço em BRL, frete opcional (desconhecido não equivale a grátis). Alertas internos são gerados ao importar observações para produtos selecionados, sem duplicar quando o preço permanece igual. A coleta automática é opcional e depende de feeds HTTPS autorizados. Favoritos e entrega SMTP opcional foram adicionados. Login por usuário e integração frontend ainda não foram implementados. A busca em memória é destinada ao catálogo pessoal inicial; paginação SQL e conectores autorizados ficam para evolução.
+Pesquisa local sobre catálogo persistido e fluxo separado de descoberta externa, quando configurado. A identidade é marca + modelo + variante informados pela fonte; não é correspondência fuzzy. Preço em BRL, frete opcional (desconhecido não equivale a grátis). Alertas internos são gerados ao importar observações para produtos selecionados, sem duplicar quando o preço permanece igual. A coleta automática é opcional e depende de feeds HTTPS autorizados. Favoritos e entrega SMTP opcional foram adicionados. Login por usuário e integração frontend ainda não foram implementados. A busca em memória é destinada ao catálogo pessoal inicial; paginação SQL e conectores autorizados ficam para evolução.
 
 ## Testes
 `mvn test` com Java 21. Teste de integração H2 não valida a migração PostgreSQL; execute o Compose para validar o schema real.
@@ -60,3 +60,17 @@ Formato do feed (exemplo fictício, não uma oferta real):
 - DELETE /api/v1/favorites/{productId}: remove favorito.
 
 A entrega por SMTP é desativada por padrão. Para habilitar, configure DEALSCOPE_EMAIL_ENABLED=true e as variáveis SMTP, remetente e destinatário no .env. O serviço exige SMTP autenticado com STARTTLS, por padrão porta 587. A cada 5 minutos reúne até 50 alertas pendentes, inclusive alertas antigos ainda não enviados. Após a confirmação do envio, grava email_sent_at. Em falha, mantém pendente para nova tentativa; a entrega é pelo menos uma vez, podendo ocorrer duplicação se a aplicação cair entre o envio SMTP e a gravação. Destinado a uma única instância. Nenhum e-mail real é enviado sem configuração explícita.
+
+## Descoberta externa (SerpApi e Mercado Livre)
+
+Configure somente credenciais autorizadas de conta elegível. SerpApi: https://serpapi.com/google-shopping-api e https://serpapi.com/google-product-api. Mercado Livre: https://developers.mercadolivre.com.br/itens-e-buscas. O token ML deve ter permissão de leitura; expira e precisa ser renovado externamente, não há OAuth automático nesta versão.
+
+- GET /api/v1/live/sources: indica fontes configuradas e contador local de chamadas.
+- POST /api/v1/live/search: {"query":"Havit Houyi M4 Pro X","exact":true,"maxPrice":200,"sources":["GOOGLE_SHOPPING"]}. Filtros de marca por título, loja, preço e termos; correspondência textual não prova a variante. Para pesquisas amplas use exact=false e termos de busca. Resultados Google agrupados por ID do catálogo; Mercado Livre por anúncio. Filtros de loja/preço Google se referem à oferta resumida e podem excluir outras ofertas existentes.
+- GET /api/v1/live/products/{source}/{remoteId}: detalhes, ofertas disponíveis na fonte e identificador temporário de prévia. Confirme manualmente modelo, variante e cada loja; Google IDs não garantem variante.
+- POST /api/v1/live/previews/{id}/confirm: {"product":{"name":"Nome conferido","brand":"Marca","model":"Modelo","category":"mouse","variant":"preto","specifications":{}},"offerKeys":["chave retornada na prévia"]}. Importa somente ofertas escolhidas e vincula identificadores externos. Não cria monitoramento.
+- POST /api/v1/monitors: cria acompanhamento do produto confirmado.
+- DEALSCOPE_LIVE_REFRESH_ENABLED=true habilita atualização de vínculos de monitoramentos ativos. Cada vínculo é elegível a cada 24h; até 3 grupos por ciclo de uma hora. Não troca automaticamente variantes ou adiciona lojas não conferidas. Oferta ausente fica com data anterior, não é tratada como indisponível. A chave de oferta Google usa loja e URL sem parâmetros comuns de rastreamento; mudanças de URL podem exigir nova confirmação.
+- Cache local de busca por 30 minutos e prévia de 15 minutos; quota persistida em PostgreSQL (200 tentativas mensais por fonte por padrão, UTC). O limite local é conservador e não substitui limites/cobrança da conta externa. Nenhuma consulta sem credencial. Nenhuma fonte é ativada automaticamente.
+- Preços de BRL e dados indexados, não garantia de estoque, preço final ou frete. Na API de catálogo, available significa anúncio observado para fontes externas; stockStatus=UNKNOWN quando não confirmado. A URL das lojas não é acessada pelo backend. Não há scraping direto.
+- Não há conectores individuais para Pichau, KaBuM, Amazon ou Terabyte; podem aparecer via Google Shopping. Especificações e identificação de variantes exigem conferência. Busca externa não tem cobertura universal. Testes e credenciais reais ainda precisam de homologação.

@@ -77,7 +77,7 @@ public class CatalogService {
     private static boolean samePrice(BigDecimal a, BigDecimal b){return a==null?b==null:b!=null&&a.compareTo(b)==0;}
     private ProductView view(Product p,List<Offer> list){
         var sorted=list.stream().sorted(Comparator.comparing((Offer o)->!o.available).thenComparing(o->o.price))
-            .map(o->new OfferView(o.id,o.store,o.url,o.price,o.shipping,o.shipping==null?null:o.price.add(o.shipping),o.available,o.checkedAt)).toList();
+            .map(o->new OfferView(o.id,o.store,o.url,o.price,o.shipping,o.shipping==null?null:o.price.add(o.shipping),o.available,o.checkedAt,o.externalId.startsWith("live:")?(o.available?"UNKNOWN":"UNAVAILABLE"):(o.available?"REPORTED_AVAILABLE":"UNAVAILABLE"))).toList();
         BigDecimal lowest=sorted.stream().filter(OfferView::available).map(OfferView::price).min(BigDecimal::compareTo).orElse(null);
         return new ProductView(p.id,p.name,p.brand,p.model,p.category,p.variant,p.imageUrl,Map.copyOf(p.specifications),lowest,sorted);
     }

@@ -15,7 +15,7 @@ public final class CatalogDtos {
         @NotNull @DecimalMin("0.00") @Digits(integer=10,fraction=2) BigDecimal price,
         @DecimalMin("0.00") @Digits(integer=10,fraction=2) BigDecimal shipping,@NotNull Boolean available){}
     public record OfferView(UUID id,String store,String url,BigDecimal price,BigDecimal shipping,BigDecimal total,
-        boolean available,Instant checkedAt){}
+        boolean available,Instant checkedAt,String stockStatus){}
     public record ProductView(UUID id,String name,String brand,String model,String category,String variant,String imageUrl,
         Map<String,String> specifications,BigDecimal lowestPrice,List<OfferView> offers){}
     public record HistoryView(UUID offerId,BigDecimal price,BigDecimal shipping,boolean available,Instant observedAt){}
