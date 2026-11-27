@@ -90,3 +90,8 @@ Veja [instalação e homologação local](docs/LOCAL_SETUP.md). A interface foi 
 - GET /api/v1/live/refresh/status e POST /api/v1/live/refresh: estado e atualização manual de vínculos ativos elegíveis, usando a mesma janela de 24h, limite de três grupos e trava do scheduler.
 - Gráfico por oferta com períodos de 7, 30 e 90 dias ou todos os registros disponíveis, sem dados inventados.
 - Login limitado a dez tentativas em cinco minutos por instância (contador em memória para uso pessoal); não substitui proteção de borda para deploy público.
+
+
+## Hospedagem atual
+
+Arquitetura escolhida: **Vercel (frontend), Northflank (backend), Neon (PostgreSQL)**. Consulte [o guia Northflank](docs/NORTHFLANK_DEPLOY.md). Os arquivos Render legados não precisam ser utilizados.
