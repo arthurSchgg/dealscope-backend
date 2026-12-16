@@ -1,97 +1,98 @@
 # DealScope Backend
 
-API privada para pesquisar produtos, comparar ofertas e selecionar monitoramentos.
+Private API for searching products, comparing offers, and managing price monitors.
 
-## Executar
-Copie .env.example para .env e preencha POSTGRES_PASSWORD e DEALSCOPE_API_TOKEN (gere um token aleatório com pelo menos 32 caracteres). Execute:
+## Running
+
+Copy `.env.example` to `.env` and fill in `POSTGRES_PASSWORD` and `DEALSCOPE_API_TOKEN` (generate a random token with at least 32 characters). Run:
 
 ```sh
 docker compose up --build
 ```
 
-API disponível em http://localhost:8080. A API aceita Authorization: Bearer <token> ou sessão autenticada do navegador com CSRF nas mutações. O login privado usa um hash BCrypt configurado no ambiente. Não publique a API sem HTTPS e não coloque o token em código frontend público. O Compose limita a exposição a localhost.
+The API is available at `http://localhost:8080`. It accepts `Authorization: Bearer <token>` or an authenticated browser session with CSRF protection on mutations. Private login uses a BCrypt hash configured in the environment. Do not expose the API publicly without HTTPS and never put the token in public frontend code. Compose restricts exposure to `localhost`.
 
 ## API v1
 
-| Método | Rota | Função |
+| Method | Route | Purpose |
 | --- | --- | --- |
-| POST | /api/v1/observations | Importar observação autorizada de uma loja |
-| POST | /api/v1/products/search | Pesquisa exata ou ampla com filtros |
-| GET | /api/v1/products/{id} | Produto e ofertas |
-| GET | /api/v1/products/{id}/history | Histórico de até 500 alterações |
-| GET/POST | /api/v1/monitors | Listar/criar monitoramentos |
-| PUT/DELETE | /api/v1/monitors/{id} | Editar, pausar ou excluir |
-| GET | /api/v1/notifications | Últimos 100 alertas |
-| PATCH | /api/v1/notifications/{id}/read | Marcar como lido |
+| POST | `/api/v1/observations` | Import an authorized store observation |
+| POST | `/api/v1/products/search` | Exact or broad search with filters |
+| GET | `/api/v1/products/{id}` | Product and offers |
+| GET | `/api/v1/products/{id}/history` | History of up to 500 changes |
+| GET/POST | `/api/v1/monitors` | List/create monitors |
+| PUT/DELETE | `/api/v1/monitors/{id}` | Edit, pause, or delete |
+| GET | `/api/v1/notifications` | Last 100 alerts |
+| PATCH | `/api/v1/notifications/{id}/read` | Mark as read |
 
-OpenAPI JSON: /v3/api-docs (autenticado). Swagger UI também protegido; use um cliente que inclua o cabeçalho Bearer nas requisições de documentação.
+OpenAPI JSON: `/v3/api-docs` (authenticated). Swagger UI is also protected; use a client that includes the `Bearer` header on documentation requests.
 
-Exemplo de pesquisa: {"query":"mouse","exact":false,"brands":["Havit"],"maxPrice":100,"specifications":{"wireless":"true"}}.
-Exemplo de observação manual: {"product":{"name":"Modelo X","brand":"Marca","model":"X","category":"mouse","variant":"preto","specifications":{"wireless":"true"}},"store":"loja-exemplo","externalId":"sku-1","url":"https://example.com/product","price":99.90,"available":true}.
+Search example: `{"query":"mouse","exact":false,"brands":["Havit"],"maxPrice":100,"specifications":{"wireless":"true"}}`.
+Manual observation example: `{"product":{"name":"Modelo X","brand":"Marca","model":"X","category":"mouse","variant":"preto","specifications":{"wireless":"true"}},"store":"loja-exemplo","externalId":"sku-1","url":"https://example.com/product","price":99.90,"available":true}`.
 
-## Estado do MVP
+## MVP Status
 
-Pesquisa local sobre catálogo persistido e fluxo separado de descoberta externa, quando configurado. A identidade é marca + modelo + variante informados pela fonte; não é correspondência fuzzy. Preço em BRL, frete opcional (desconhecido não equivale a grátis). Alertas internos são gerados ao importar observações para produtos selecionados, sem duplicar quando o preço permanece igual. A coleta automática é opcional e depende de feeds HTTPS autorizados. Favoritos e entrega SMTP opcional foram adicionados. Login privado de usuário único, dashboard e frontend de mesma origem foram adicionados. A seleção de ofertas por preço ocorre no banco, com carregamento em lote de produtos e especificações; os filtros textuais ainda são executados em memória. Paginação SQL completa fica para evolução.
+Local search over the persisted catalog and a separate external discovery flow when configured. Identity is `brand + model + variant` provided by the source; it does not use fuzzy matching. Prices are in BRL, shipping is optional (unknown does not mean free). Internal alerts are generated when importing observations for selected products, without duplicating when the price remains unchanged. Automated collection is optional and depends on authorized HTTPS feeds. Favorites and optional SMTP email delivery have been added. Single-user private login, dashboard, and same-origin frontend have been added. Offer selection by price runs in the database with batch loading of products and specifications; text filters still run in memory. Full SQL pagination is left for future iterations.
 
-## Testes
-`mvn test` com Java 21. Teste de integração H2 não valida a migração PostgreSQL; execute o Compose para validar o schema real.
+## Tests
 
-## Coleta autorizada de ofertas
+`mvn test` with Java 21. The H2 integration test does not validate PostgreSQL migrations; run Compose to validate the real schema.
 
-O adaptador inicial consome um feed HTTPS JSON normalizado em BRL, fornecido por uma integração autorizada. Não é um conector nativo de Pichau, KaBuM, Amazon ou Mercado Livre. Configure no .env a URL, o identificador de loja e o token do feed, se necessário; nunca adicione credenciais ao repositório. Sem URL, nenhuma fonte é consultada. Para múltiplos feeds, sobrescreva a lista dealscope.integration.feeds por configuração Spring externa.
+## Authorized Offer Collection
 
-Formato do feed (exemplo fictício, não uma oferta real):
+The initial adapter consumes a normalized BRL JSON HTTPS feed provided by an authorized integration. It is not a native connector for Pichau, KaBuM, Amazon, or Mercado Livre. Configure the feed URL, store identifier, and token in `.env` if needed; never commit credentials to the repository. Without a URL, no source is queried. For multiple feeds, override the `dealscope.integration.feeds` list via external Spring configuration.
+
+Feed format (fictitious example, not a real offer):
 ```json
 [
   {"product":{"name":"Modelo X","brand":"Marca","model":"X","category":"mouse","variant":"preto","specifications":{"wireless":"true"}},"externalId":"sku-1","url":"https://example.com/product","price":99.90,"shipping":null,"available":true}
 ]
 ```
 
-- GET /api/v1/integrations/status: fontes configuradas e resultado da última execução (em memória).
-- POST /api/v1/integrations/refresh?monitoredOnly=false: importação explícita para descoberta de produtos.
-- POST /api/v1/integrations/refresh: atualiza exclusivamente modelos monitorados.
-- DEALSCOPE_COLLECTION_ENABLED=true habilita o scheduler, com intervalo padrão de 1 hora após cada execução. A coleta consulta os feeds, mas só importa ofertas dos produtos selecionados.
-- Limites: 5 MiB e 5000 registros por feed; timeouts, sem redirecionamentos; execução única por processo. Configure somente endpoints de confiança. Uma oferta ausente do feed não é automaticamente marcada como indisponível; o fornecedor deve informar available=false. Não há garantia de cobertura ou atualização sem uma fonte autorizada.
+- `GET /api/v1/integrations/status`: configured sources and last execution result (in memory).
+- `POST /api/v1/integrations/refresh?monitoredOnly=false`: explicit import for product discovery.
+- `POST /api/v1/integrations/refresh`: updates only monitored models.
+- `DEALSCOPE_COLLECTION_ENABLED=true` enables the scheduler, with a default 1-hour interval after each run. Collection queries the feeds, but only imports offers for selected products.
+- Limits: 5 MiB and 5,000 records per feed; timeouts, no redirects; single execution per process. Configure only trusted endpoints. An offer missing from a feed is not automatically marked unavailable; the provider must report `available=false`. There is no coverage or freshness guarantee without an authorized source.
 
-## Favoritos e e-mail
+## Favorites and Email
 
-- GET /api/v1/favorites: lista produtos favoritados.
-- PUT /api/v1/favorites/{productId}: salva um favorito sem criar monitoramento.
-- DELETE /api/v1/favorites/{productId}: remove favorito.
+- `GET /api/v1/favorites`: lists favorited products.
+- `PUT /api/v1/favorites/{productId}`: saves a favorite without creating a monitor.
+- `DELETE /api/v1/favorites/{productId}`: removes a favorite.
 
-A entrega por SMTP é desativada por padrão. Para habilitar, configure DEALSCOPE_EMAIL_ENABLED=true e as variáveis SMTP, remetente e destinatário no .env. O serviço exige SMTP autenticado com STARTTLS, por padrão porta 587. A cada 5 minutos reúne até 50 alertas pendentes, inclusive alertas antigos ainda não enviados. Após a confirmação do envio, grava email_sent_at. Em falha, mantém pendente para nova tentativa; a entrega é pelo menos uma vez, podendo ocorrer duplicação se a aplicação cair entre o envio SMTP e a gravação. Destinado a uma única instância. Nenhum e-mail real é enviado sem configuração explícita.
+SMTP delivery is disabled by default. To enable it, set `DEALSCOPE_EMAIL_ENABLED=true` and configure SMTP, sender, and recipient variables in `.env`. The service requires authenticated SMTP with STARTTLS, defaulting to port 587. Every 5 minutes it gathers up to 50 pending alerts, including older unsent alerts. After send confirmation, it records `email_sent_at`. On failure, it keeps them pending for retry; delivery is at-least-once, so duplicates may occur if the app crashes between SMTP send and database write. Intended for single-instance deployment. No real email is sent without explicit configuration.
 
-## Descoberta externa (SerpApi e Mercado Livre)
+## External Discovery (SerpApi and Mercado Livre)
 
-Configure somente credenciais autorizadas de conta elegível. SerpApi: https://serpapi.com/google-shopping-api e https://serpapi.com/google-product-api. Mercado Livre: https://developers.mercadolivre.com.br/itens-e-buscas. O token ML deve ter permissão de leitura; expira e precisa ser renovado externamente, não há OAuth automático nesta versão.
+Configure only authorized credentials for an eligible account. SerpApi: https://serpapi.com/google-shopping-api and https://serpapi.com/google-product-api. Mercado Livre: https://developers.mercadolivre.com.br/itens-e-buscas. The ML token must have read permission; it expires and must be renewed externally, as there is no automatic OAuth in this version.
 
-- GET /api/v1/live/sources: indica fontes configuradas e contador local de chamadas.
-- POST /api/v1/live/search: {"query":"Havit Houyi M4 Pro X","exact":true,"maxPrice":200,"sources":["GOOGLE_SHOPPING"]}. Filtros de marca por título, loja, preço e termos; correspondência textual não prova a variante. Para pesquisas amplas use exact=false e termos de busca. Resultados Google agrupados por ID do catálogo; Mercado Livre por anúncio. Filtros de loja/preço Google se referem à oferta resumida e podem excluir outras ofertas existentes.
-- GET /api/v1/live/products/{source}/{remoteId}: detalhes, ofertas disponíveis na fonte e identificador temporário de prévia. Confirme manualmente modelo, variante e cada loja; Google IDs não garantem variante.
-- POST /api/v1/live/previews/{id}/confirm: {"product":{"name":"Nome conferido","brand":"Marca","model":"Modelo","category":"mouse","variant":"preto","specifications":{}},"offerKeys":["chave retornada na prévia"]}. Importa somente ofertas escolhidas e vincula identificadores externos. Não cria monitoramento.
-- POST /api/v1/monitors: cria acompanhamento do produto confirmado.
-- DEALSCOPE_LIVE_REFRESH_ENABLED=true habilita atualização de vínculos de monitoramentos ativos. Cada vínculo é elegível a cada 24h; até 3 grupos por ciclo de uma hora. Não troca automaticamente variantes ou adiciona lojas não conferidas. Oferta ausente fica com data anterior, não é tratada como indisponível. A chave de oferta Google usa loja e URL sem parâmetros comuns de rastreamento; mudanças de URL podem exigir nova confirmação.
-- Cache local de busca por 30 minutos e prévia de 15 minutos; quota persistida em PostgreSQL (200 tentativas mensais por fonte por padrão, UTC). O limite local é conservador e não substitui limites/cobrança da conta externa. Nenhuma consulta sem credencial. Nenhuma fonte é ativada automaticamente.
-- Preços de BRL e dados indexados, não garantia de estoque, preço final ou frete. Na API de catálogo, available significa anúncio observado para fontes externas; stockStatus=UNKNOWN quando não confirmado. A URL das lojas não é acessada pelo backend. Não há scraping direto.
-- Não há conectores individuais para Pichau, KaBuM, Amazon ou Terabyte; podem aparecer via Google Shopping. Especificações e identificação de variantes exigem conferência. Busca externa não tem cobertura universal. Testes e credenciais reais ainda precisam de homologação.
+- `GET /api/v1/live/sources`: shows configured sources and local call counter.
+- `POST /api/v1/live/search`: `{"query":"Havit Houyi M4 Pro X","exact":true,"maxPrice":200,"sources":["GOOGLE_SHOPPING"]}`. Brand filters by title, store, price, and terms; text matching does not prove variant identity. For broad searches use `exact=false` and search terms. Google results are grouped by catalog ID; Mercado Livre by listing. Google store/price filters refer to the summary offer and may exclude other existing offers.
+- `GET /api/v1/live/products/{source}/{remoteId}`: details, available offers at the source, and a temporary preview identifier. Manually verify model, variant, and each store; Google IDs do not guarantee variant.
+- `POST /api/v1/live/previews/{id}/confirm`: `{"product":{"name":"Verified Name","brand":"Brand","model":"Model","category":"mouse","variant":"black","specifications":{}},"offerKeys":["key returned in preview"]}`. Imports only chosen offers and links external identifiers. Does not create a monitor.
+- `POST /api/v1/monitors`: creates monitoring for the confirmed product.
+- `DEALSCOPE_LIVE_REFRESH_ENABLED=true` enables refreshing links for active monitors. Each link is eligible every 24h; up to 3 groups per 1-hour cycle. Does not automatically switch variants or add unverified stores. Missing offers retain their previous timestamp and are not treated as unavailable. Google offer keys use store and URL without common tracking parameters; URL changes may require re-confirmation.
+- Local search cache for 30 minutes and preview cache for 15 minutes; quota persisted in PostgreSQL (200 monthly attempts per source by default, UTC). The local limit is conservative and does not replace external account limits/billing. No queries run without credentials. No source is enabled automatically.
+- Prices in BRL and indexed data, with no guarantee of stock, final price, or shipping. In the catalog API, `available` indicates an observed listing for external sources; `stockStatus=UNKNOWN` when unconfirmed. Store URLs are not fetched by the backend. No direct scraping.
+- No individual connectors for Pichau, KaBuM, Amazon, or Terabyte; they may appear via Google Shopping. Specifications and variant identification require manual verification. External search does not have universal coverage. Tests and real credentials still require staging verification.
 
-## Workspace web e dashboard
+## Web Workspace and Dashboard
 
-O frontend está em src/main/resources/static e usa a API real. Não guarda o token Bearer em JavaScript ou localStorage. Sessão com cookie HttpOnly, SameSite Strict, expiração de 30 minutos de inatividade e proteção CSRF. Login privado em /login, sem cadastro aberto. O hash BCrypt deve ser configurado localmente; o acesso via Bearer continua separado e stateless.
+The frontend lives in `src/main/resources/static` and uses the real API. It does not store the Bearer token in JavaScript or `localStorage`. Session uses an `HttpOnly`, `SameSite=Strict` cookie with a 30-minute inactivity expiration and CSRF protection. Private login at `/login`, no open registration. The BCrypt hash must be configured locally; Bearer access remains separate and stateless.
 
-- GET /api/v1/dashboard: métricas persistidas, últimos monitoramentos ativos e alertas.
-- GET /api/v1/session: identidade e token CSRF para o navegador.
-- A interface inclui pesquisa local/externa, confirmação manual de ofertas, monitoramentos agrupados, favoritos, histórico em gráfico por oferta e tabela, notificações e status das integrações.
+- `GET /api/v1/dashboard`: persisted metrics, latest active monitors, and alerts.
+- `GET /api/v1/session`: identity and CSRF token for the browser.
+- The UI includes local/external search, manual offer confirmation, grouped monitors, favorites, per-offer chart and table history, notifications, and integration status.
 
-Veja [instalação e homologação local](docs/LOCAL_SETUP.md). A interface foi implementada sem dependências JS externas, com paleta monocromática aprovada e fontes de fallback; não é uma reprodução integral do protótipo. Ainda não foi testada em navegador com backend executando. Não há deploy remoto.
+See [local setup and verification](docs/LOCAL_SETUP.md). The UI was built without external JS dependencies, with an approved monochrome palette and fallback fonts; it is not a full reproduction of the prototype. It has not yet been tested in a browser with a running backend. There is no remote deployment.
 
-### Finalização local
-- GET /api/v1/monitors/details: monitoramentos com seus produtos, em lote.
-- GET /api/v1/live/refresh/status e POST /api/v1/live/refresh: estado e atualização manual de vínculos ativos elegíveis, usando a mesma janela de 24h, limite de três grupos e trava do scheduler.
-- Gráfico por oferta com períodos de 7, 30 e 90 dias ou todos os registros disponíveis, sem dados inventados.
-- Login limitado a dez tentativas em cinco minutos por instância (contador em memória para uso pessoal); não substitui proteção de borda para deploy público.
+### Local Finalization
+- `GET /api/v1/monitors/details`: monitors with their products, in batch.
+- `GET /api/v1/live/refresh/status` and `POST /api/v1/live/refresh`: status and manual refresh of eligible active links, using the same 24h window, 3-group limit, and scheduler lock.
+- Per-offer chart with 7, 30, and 90-day periods or all available records, with no fabricated data.
+- Login is rate-limited to 10 attempts in 5 minutes per instance (in-memory counter for personal use); does not replace edge protection for public deployment.
 
+## Current Hosting
 
-## Hospedagem atual
-
-Arquitetura escolhida: **Vercel (frontend), Northflank (backend), Neon (PostgreSQL)**. Consulte [o guia Northflank](docs/NORTHFLANK_DEPLOY.md). Os arquivos Render legados não precisam ser utilizados.
+Chosen architecture: **Vercel (frontend), Northflank (backend), Neon (PostgreSQL)**. See [the Northflank guide](docs/NORTHFLANK_DEPLOY.md). Legacy Render files do not need to be used.
